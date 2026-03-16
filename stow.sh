@@ -1,4 +1,4 @@
-#! /bin/sh
+#!/bin/bash
 
 pushd $DOTFILES
 for folder in $(echo $STOW_FOLDERS | sed "s/,/ /g")

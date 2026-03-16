@@ -1,0 +1,2 @@
+# Below are executed manually in .zshrc
+# romkatv/powerlevel10k
