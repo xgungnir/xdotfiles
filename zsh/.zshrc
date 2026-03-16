@@ -1,10 +1,3 @@
-# Enable Powerlevel10k instant prompt. Should stay close to the top of ~/.zshrc.
-# Initialization code that may require console input (password prompts, [y/n]
-# confirmations, etc.) must go above this block; everything else may go below.
-if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]; then
-  source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
-fi
-
 # Extend PATH.
 path=(~/bin $path)
 
@@ -47,13 +40,28 @@ if [[ ! ${zsh_plugins}.zsh -nt ${zsh_plugins}.txt ]]; then
   antidote bundle <${zsh_plugins}.txt >|${zsh_plugins}.zsh
 fi
 source ${zsh_plugins}.zsh
-# kind: clone
-antidote bundle romkatv/powerlevel10k kind:clone
 
 # OPENSPEC:START
 # OpenSpec shell completions configuration
 autoload -Uz compinit
-compinit -d ${ZDOTDIR:-~}/.zcompdump
+zmodload zsh/datetime
+zmodload -F zsh/stat b:zstat
+zcompdump=${ZDOTDIR:-~}/.zcompdump
+typeset -A _zsh_compdump_stat
+typeset -i _zsh_compdump_rebuild=1
+typeset -i _zsh_compdump_max_age_days=${ZSH_COMPDUMP_REBUILD_DAYS:-1}
+
+if [[ -s $zcompdump ]] && zstat -H _zsh_compdump_stat +mtime -- "$zcompdump" 2>/dev/null; then
+  if (( EPOCHSECONDS - _zsh_compdump_stat[mtime] < _zsh_compdump_max_age_days * 86400 )); then
+    _zsh_compdump_rebuild=0
+  fi
+fi
+
+if (( _zsh_compdump_rebuild )); then
+  compinit -d "$zcompdump"
+else
+  compinit -C -d "$zcompdump"
+fi
 # OPENSPEC:END
 
 
@@ -93,7 +101,7 @@ alias ls="${aliases[ls]:-ls} -A"
 setopt glob_dots     # no special treatment for file names with a leading dot
 setopt no_auto_menu  # require an extra TAB press to open the completion menu
 
-if [[ "$TERM_PROGRAM" == "kiro" ]]; then
+if [[ "$TERM_PROGRAM" == "kiro" && "${KIRO_USER_ZSH:-}" != "1" ]]; then
   autoload -Uz vcs_info
   (( ${precmd_functions[(I)vcs_info]} )) || precmd_functions+=(vcs_info)
   zstyle ':vcs_info:git:*' formats ' (%b)'
@@ -101,6 +109,10 @@ if [[ "$TERM_PROGRAM" == "kiro" ]]; then
   PROMPT='%~${vcs_info_msg_0_} %# '
 else
   # Your themes or customizations
-  source $(antidote path romkatv/powerlevel10k)/powerlevel10k.zsh-theme
-  [[ -r ~/.p10k.zsh ]] && source ~/.p10k.zsh
+  fpath+=( "$(antidote path sindresorhus/pure)" )
+  autoload -U promptinit; promptinit
+  zstyle :prompt:pure:path color default
+  zstyle :prompt:pure:git:stash show yes
+  zstyle :prompt:pure:environment:nix-shell show no
+  prompt pure
 fi
