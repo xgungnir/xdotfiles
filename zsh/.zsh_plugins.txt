@@ -1,1 +1,3 @@
 sindresorhus/pure kind:clone
+olets/zsh-transient-prompt kind:clone
+zsh-users/zsh-autosuggestions kind:clone

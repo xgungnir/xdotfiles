@@ -108,11 +108,20 @@ if [[ "$TERM_PROGRAM" == "kiro" && "${KIRO_USER_ZSH:-}" != "1" ]]; then
   setopt prompt_subst
   PROMPT='%~${vcs_info_msg_0_} %# '
 else
+  # Redefine print to avoid printing during pure's precmd.
+  # https://github.com/sindresorhus/pure/issues/509#issuecomment-641001784
+  print() {
+    [[ $# -eq 0 && ${funcstack[-1]} = prompt_pure_precmd ]] || builtin print "$@"
+  }
+
   # Your themes or customizations
+  TRANSIENT_PROMPT_TRANSIENT_PROMPT='%(12V.%F{$prompt_pure_colors[virtualenv]}%12v%f .)%(?.%F{$prompt_pure_colors[prompt:success]}.%F{$prompt_pure_colors[prompt:error]})${prompt_pure_state[prompt]} %f'
   fpath+=( "$(antidote path sindresorhus/pure)" )
   autoload -U promptinit; promptinit
   zstyle :prompt:pure:path color default
   zstyle :prompt:pure:git:stash show yes
   zstyle :prompt:pure:environment:nix-shell show no
   prompt pure
+  source $(antidote path olets/zsh-transient-prompt)/transient-prompt.zsh-theme
+  source $(antidote path zsh-users/zsh-autosuggestions)/zsh-autosuggestions.zsh
 fi
