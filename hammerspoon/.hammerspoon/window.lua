@@ -7,11 +7,22 @@ obj.isMoving = false
 obj.movingTimeout = nil  -- Safety timeout timer to auto-reset isMoving
 
 -- Constants
+local APPLE_BUNDLE_ID_PREFIX = "com.apple."
 local MOUSE_OFFSET_X = 5
-local MOUSE_OFFSET_Y = 18
+local MOUSE_OFFSET_Y = 22
+local MOUSE_OFFSET_X_APPLE = 12
+local MOUSE_OFFSET_Y_APPLE = 28
 local RELEASE_DELAY = 0.6
 local GAP = 8
 local MOVING_TIMEOUT_DURATION = 2.0  -- Maximum time before force-resetting isMoving
+
+local function getMouseOffsets(bundleID)
+    if bundleID and bundleID:sub(1, #APPLE_BUNDLE_ID_PREFIX) == APPLE_BUNDLE_ID_PREFIX then
+        return MOUSE_OFFSET_X_APPLE, MOUSE_OFFSET_Y_APPLE
+    end
+
+    return MOUSE_OFFSET_X, MOUSE_OFFSET_Y
+end
 
 -- Helper to safely reset isMoving state and cancel timeout
 local function resetMovingState(self)
@@ -68,7 +79,7 @@ local function moveWindowAcrossSpace(self, direction)
 
     -- Guard: Finder Desktop pseudo-window can be larger than the screen resolution
     local app = win:application()
-    local bundleID = app:bundleID()
+    local bundleID = app and app:bundleID() or nil
     local screen = win:screen()
     local screenFrame = screen:frame()
     local winFrame = win:frame()
@@ -101,8 +112,9 @@ local function moveWindowAcrossSpace(self, direction)
 
     -- Capture window position for drag-and-restore sequence
     local frame = win:frame()
+    local mouseOffsetX, mouseOffsetY = getMouseOffsets(bundleID)
     local originalFrame = { x = frame.x, y = frame.y, w = frame.w, h = frame.h }
-    local clickPos = self.hs.geometry.point(frame.x + MOUSE_OFFSET_X, frame.y + MOUSE_OFFSET_Y)
+    local clickPos = self.hs.geometry.point(frame.x + mouseOffsetX, frame.y + mouseOffsetY)
     local centerPos = self.hs.geometry.point(frame.x + frame.w/2, frame.y + frame.h/2)
 
     -- Forward declare step functions for async chain
