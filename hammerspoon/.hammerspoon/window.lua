@@ -8,6 +8,10 @@ obj.movingTimeout = nil  -- Safety timeout timer to auto-reset isMoving
 
 -- Constants
 local APPLE_BUNDLE_ID_PREFIX = "com.apple."
+local APPLE_MOUSE_OFFSET_BUNDLE_IDS = {
+    -- Add non-Apple bundle IDs here when they need Apple-style drag offsets.
+    "com.coteditor.CotEditor"
+}
 local MOUSE_OFFSET_X = 5
 local MOUSE_OFFSET_Y = 22
 local MOUSE_OFFSET_X_APPLE = 12
@@ -16,8 +20,26 @@ local RELEASE_DELAY = 0.6
 local GAP = 8
 local MOVING_TIMEOUT_DURATION = 2.0  -- Maximum time before force-resetting isMoving
 
+local function usesAppleMouseOffsets(bundleID)
+    if not bundleID then
+        return false
+    end
+
+    if bundleID:sub(1, #APPLE_BUNDLE_ID_PREFIX) == APPLE_BUNDLE_ID_PREFIX then
+        return true
+    end
+
+    for _, appleLikeBundleID in ipairs(APPLE_MOUSE_OFFSET_BUNDLE_IDS) do
+        if bundleID == appleLikeBundleID then
+            return true
+        end
+    end
+
+    return false
+end
+
 local function getMouseOffsets(bundleID)
-    if bundleID and bundleID:sub(1, #APPLE_BUNDLE_ID_PREFIX) == APPLE_BUNDLE_ID_PREFIX then
+    if usesAppleMouseOffsets(bundleID) then
         return MOUSE_OFFSET_X_APPLE, MOUSE_OFFSET_Y_APPLE
     end
 

@@ -13,3 +13,6 @@ iterm2/.config/iterm2/*
 
 ssh/.ssh/*
 !ssh/.ssh/config
+
+# jj local repo state
+jj/.config/jj/repos/
