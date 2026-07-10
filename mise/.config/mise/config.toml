@@ -5,6 +5,9 @@ python = "3.12"
 rust = "1.83"
 ruby = "3.3"
 bun = "latest"
+"npm:pnpm" = "latest"
+"npm:yarn" = "1"
 
 [settings]
-idiomatic_version_file_enable_tools = ["node"]
+idiomatic_version_file_enable_tools = ["node", "python"]
+python.uv_venv_auto = "source"

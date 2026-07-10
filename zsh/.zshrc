@@ -16,7 +16,7 @@ elif command -v mise >/dev/null 2>&1; then
 fi
 
 if [[ -n ${MISE_BIN:-} ]]; then
-  if [[ "$TERM_PROGRAM" == @(vscode) ]]; then
+  if [[ "$TERM_PROGRAM" == "vscode" ]]; then
     eval "$($MISE_BIN activate zsh --shims)"
   else
     eval "$($MISE_BIN activate zsh)"
@@ -125,3 +125,7 @@ else
   source $(antidote path olets/zsh-transient-prompt)/transient-prompt.zsh-theme
   source $(antidote path zsh-users/zsh-autosuggestions)/zsh-autosuggestions.zsh
 fi
+
+mkfile() {
+    mkdir -p "$(dirname "$1")" && touch "$1"
+}
