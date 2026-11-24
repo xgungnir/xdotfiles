@@ -10,27 +10,27 @@ obj.movingTimeout = nil  -- Safety timeout timer to auto-reset isMoving
 local APPLE_BUNDLE_ID_PREFIX = "com.apple."
 local APPLE_MOUSE_OFFSET_BUNDLE_IDS = {
     -- Add non-Apple bundle IDs here when they need Apple-style drag offsets.
-    "com.coteditor.CotEditor"
+    "com.coteditor.CotEditor",
+    "com.goodsnooze.MacWhisper"
 }
+local SPECIAL_MOUSE_OFFSETS = {
+    -- anchor determines whether offsetX is measured inward from the left or right edge.
+    { bundleID = "dev.zed.Zed", anchor = "right", offsetX = 96, offsetY = 22 },
+}
+
 local MOUSE_OFFSET_X = 5
 local MOUSE_OFFSET_Y = 22
 local MOUSE_OFFSET_X_APPLE = 12
 local MOUSE_OFFSET_Y_APPLE = 28
 local RELEASE_DELAY = 0.6
 local GAP = 8
+local FRAME_EQUAL_TOLERANCE = 1.5  -- Frame counts as "in" a layout when cycling layouts
+local LAYOUT_SNAP_TOLERANCE = 100   -- Max per-edge drift (points) to still snap to a layout on screen moves
 local MOVING_TIMEOUT_DURATION = 2.0  -- Maximum time before force-resetting isMoving
 
-local function usesAppleMouseOffsets(bundleID)
-    if not bundleID then
-        return false
-    end
-
-    if bundleID:sub(1, #APPLE_BUNDLE_ID_PREFIX) == APPLE_BUNDLE_ID_PREFIX then
-        return true
-    end
-
-    for _, appleLikeBundleID in ipairs(APPLE_MOUSE_OFFSET_BUNDLE_IDS) do
-        if bundleID == appleLikeBundleID then
+local function containsBundleID(bundleIDs, bundleID)
+    for _, candidateBundleID in ipairs(bundleIDs) do
+        if bundleID == candidateBundleID then
             return true
         end
     end
@@ -38,12 +38,32 @@ local function usesAppleMouseOffsets(bundleID)
     return false
 end
 
-local function getMouseOffsets(bundleID)
-    if usesAppleMouseOffsets(bundleID) then
-        return MOUSE_OFFSET_X_APPLE, MOUSE_OFFSET_Y_APPLE
+local function getSpecialMouseOffsets(bundleID)
+    for _, specialOffsets in ipairs(SPECIAL_MOUSE_OFFSETS) do
+        if bundleID == specialOffsets.bundleID then
+            return specialOffsets
+        end
     end
 
-    return MOUSE_OFFSET_X, MOUSE_OFFSET_Y
+    return nil
+end
+
+local function getMouseClickPosition(frame, bundleID)
+    if bundleID and (
+        bundleID:sub(1, #APPLE_BUNDLE_ID_PREFIX) == APPLE_BUNDLE_ID_PREFIX or
+        containsBundleID(APPLE_MOUSE_OFFSET_BUNDLE_IDS, bundleID)
+    ) then
+        return frame.x + MOUSE_OFFSET_X_APPLE, frame.y + MOUSE_OFFSET_Y_APPLE
+    end
+
+    local specialOffsets = bundleID and getSpecialMouseOffsets(bundleID) or nil
+    if specialOffsets then
+        local anchorX = specialOffsets.anchor == "right" and frame.x + frame.w or frame.x
+        local offsetDirection = specialOffsets.anchor == "right" and -1 or 1
+        return anchorX + offsetDirection * specialOffsets.offsetX, frame.y + specialOffsets.offsetY
+    end
+
+    return frame.x + MOUSE_OFFSET_X, frame.y + MOUSE_OFFSET_Y
 end
 
 -- Helper to safely reset isMoving state and cancel timeout
@@ -134,9 +154,9 @@ local function moveWindowAcrossSpace(self, direction)
 
     -- Capture window position for drag-and-restore sequence
     local frame = win:frame()
-    local mouseOffsetX, mouseOffsetY = getMouseOffsets(bundleID)
+    local clickX, clickY = getMouseClickPosition(frame, bundleID)
     local originalFrame = { x = frame.x, y = frame.y, w = frame.w, h = frame.h }
-    local clickPos = self.hs.geometry.point(frame.x + mouseOffsetX, frame.y + mouseOffsetY)
+    local clickPos = self.hs.geometry.point(clickX, clickY)
     local centerPos = self.hs.geometry.point(frame.x + frame.w/2, frame.y + frame.h/2)
 
     -- Forward declare step functions for async chain
@@ -215,59 +235,84 @@ function obj:move_window_to_previous_desktop()
     moveWindowAcrossSpace(self, "left")
 end
 
-function obj:move_one_screen_north()
-    local win = self.hs.window.focusedWindow()
-    if win then
-        win:moveOneScreenNorth(nil, true)
+-- Layouts map a screen frame to a window frame; each group is cycled by one hotkey.
+local function horizontal(side, fraction)
+    return function(frame)
+        return {
+            x = side == "left" and frame.x + GAP or frame.x + frame.w * (1 - fraction) + GAP / 2,
+            y = frame.y + GAP,
+            w = frame.w * fraction - GAP - GAP / 2,
+            h = frame.h - 2 * GAP
+        }
     end
 end
 
-function obj:move_one_screen_south()
-    local win = self.hs.window.focusedWindow()
-    if win then
-        win:moveOneScreenSouth(nil, true)
+local function vertical(side, fraction)
+    return function(frame)
+        return {
+            x = frame.x + GAP,
+            y = side == "up" and frame.y + GAP or frame.y + frame.h * (1 - fraction) + GAP / 2,
+            w = frame.w - 2 * GAP,
+            h = frame.h * fraction - GAP - GAP / 2
+        }
     end
 end
 
-function obj:move_one_screen_west()
-    local win = self.hs.window.focusedWindow()
-    if win then
-        win:moveOneScreenWest(nil, true)
-    end
-end
-
-function obj:move_one_screen_east()
-    local win = self.hs.window.focusedWindow()
-    if win then
-        win:moveOneScreenEast(nil, true)
-    end
-end
-
-function obj:maximize_with_gap()
-    local win = self.hs.window.focusedWindow()
-    if win then
-        local screen = win:screen()
-        if screen then
-            local frame = screen:frame()
-            local newFrame = {
-                x = frame.x + GAP,
-                y = frame.y + GAP,
-                w = frame.w - 2 * GAP,
-                h = frame.h - 2 * GAP
-            }
-            win:setFrame(newFrame)
-            -- win:setFrameCorrectness(newFrame)
+local LAYOUTS = {
+    maximize = {
+        function(frame)
+            return { x = frame.x + GAP, y = frame.y + GAP, w = frame.w - 2 * GAP, h = frame.h - 2 * GAP }
         end
-    end
+    },
+    left = { horizontal("left", 1/2), horizontal("left", 1/3), horizontal("left", 2/3) },
+    right = { horizontal("right", 1/2), horizontal("right", 1/3), horizontal("right", 2/3) },
+    up = { vertical("up", 1/2), vertical("up", 1/3), vertical("up", 2/3) },
+    down = { vertical("down", 1/2), vertical("down", 1/3), vertical("down", 2/3) },
+}
+
+-- Largest per-edge deviation between two frames, in points.
+local function frameDistance(f1, f2)
+    return math.max(
+        math.abs(f1.x - f2.x),
+        math.abs(f1.y - f2.y),
+        math.abs(f1.w - f2.w),
+        math.abs(f1.h - f2.h)
+    )
 end
 
 local function areFramesEqual(f1, f2)
-    -- Using a small tolerance for floating point comparisons
-    local tolerance = 1.5
-    return math.abs(f1.x - f2.x) < tolerance and
-           math.abs(f1.y - f2.y) < tolerance and
-           math.abs(f1.w - f2.w) < tolerance and
-           math.abs(f1.h - f2.h) < tolerance
+    return frameDistance(f1, f2) < FRAME_EQUAL_TOLERANCE
+end
+
+-- Closest layout to winFrame on screenFrame, if within tolerance.
+local function findLayout(winFrame, screenFrame, tolerance)
+    local bestLayout, bestDistance = nil, tolerance
+    for _, group in pairs(LAYOUTS) do
+        for _, layout in ipairs(group) do
+            local distance = frameDistance(winFrame, layout(screenFrame))
+            if distance <= bestDistance then
+                bestLayout, bestDistance = layout, distance
+            end
+        end
+    end
+    return bestLayout
+end
+
+-- Moves the focused window to the adjacent screen, re-applying its layout there if it is (nearly) in one.
+function obj:move_to_screen(direction)
+    local win = self.hs.window.focusedWindow()
+    if not win then return end
+
+    local screen = win:screen()
+    local target = direction == "east" and screen:toEast() or screen:toWest()
+    if not target then return end
+
+    local layout = findLayout(win:frame(), screen:frame(), LAYOUT_SNAP_TOLERANCE)
+    if layout then
+        win:setFrame(layout(target:frame()))
+    else
+        win:moveToScreen(target, false, true)
+    end
 end
 
 function obj:resize_window(layouts)
@@ -309,137 +354,11 @@ function obj:resize_window(layouts)
     win:setFrame(nextFrame)
 end
 
-function obj:resize_left()
-    local layouts = {
-        -- 1/2 left
-        function(frame)
-            return {
-                x = frame.x + GAP,
-                y = frame.y + GAP,
-                w = (frame.w / 2) - GAP - (GAP / 2),
-                h = frame.h - (2 * GAP)
-            }
-        end,
-        -- 1/3 left
-        function(frame)
-            return {
-                x = frame.x + GAP,
-                y = frame.y + GAP,
-                w = (frame.w / 3) - GAP - (GAP / 2),
-                h = frame.h - (2 * GAP)
-            }
-        end,
-        -- 2/3 left
-        function(frame)
-            return {
-                x = frame.x + GAP,
-                y = frame.y + GAP,
-                w = (frame.w * 2 / 3) - GAP - (GAP / 2),
-                h = frame.h - (2 * GAP)
-            }
-        end
-    }
-    self:resize_window(layouts)
-end
-
-function obj:resize_right()
-    local layouts = {
-        -- 1/2 right
-        function(frame)
-            return {
-                x = frame.x + (frame.w / 2) + (GAP / 2),
-                y = frame.y + GAP,
-                w = (frame.w / 2) - GAP - (GAP / 2),
-                h = frame.h - (2 * GAP)
-            }
-        end,
-        -- 1/3 right
-        function(frame)
-            return {
-                x = frame.x + (frame.w * 2 / 3) + (GAP / 2),
-                y = frame.y + GAP,
-                w = (frame.w / 3) - GAP - (GAP / 2),
-                h = frame.h - (2 * GAP)
-            }
-        end,
-        -- 2/3 right
-        function(frame)
-            return {
-                x = frame.x + (frame.w / 3) + (GAP / 2),
-                y = frame.y + GAP,
-                w = (frame.w * 2 / 3) - GAP - (GAP / 2),
-                h = frame.h - (2 * GAP)
-            }
-        end
-    }
-    self:resize_window(layouts)
-end
-
-function obj:resize_up()
-    local layouts = {
-        -- 1/2 up
-        function(frame)
-            return {
-                x = frame.x + GAP,
-                y = frame.y + GAP,
-                w = frame.w - (2 * GAP),
-                h = (frame.h / 2) - GAP - (GAP / 2)
-            }
-        end,
-        -- 1/3 up
-        function(frame)
-            return {
-                x = frame.x + GAP,
-                y = frame.y + GAP,
-                w = frame.w - (2 * GAP),
-                h = (frame.h / 3) - GAP - (GAP / 2)
-            }
-        end,
-        -- 2/3 up
-        function(frame)
-            return {
-                x = frame.x + GAP,
-                y = frame.y + GAP,
-                w = frame.w - (2 * GAP),
-                h = (frame.h * 2 / 3) - GAP - (GAP / 2)
-            }
-        end
-    }
-    self:resize_window(layouts)
-end
-
-function obj:resize_down()
-    local layouts = {
-        -- 1/2 down
-        function(frame)
-            return {
-                x = frame.x + GAP,
-                y = frame.y + (frame.h / 2) + (GAP / 2),
-                w = frame.w - (2 * GAP),
-                h = (frame.h / 2) - (GAP / 2) - GAP
-            }
-        end,
-        -- 1/3 down
-        function(frame)
-            return {
-                x = frame.x + GAP,
-                y = frame.y + (frame.h * 2 / 3) + (GAP / 2),
-                w = frame.w - (2 * GAP),
-                h = (frame.h / 3) - (GAP / 2) - GAP
-            }
-        end,
-        -- 2/3 down
-        function(frame)
-            return {
-                x = frame.x + GAP,
-                y = frame.y + (frame.h / 3) + (GAP / 2),
-                w = frame.w - (2 * GAP),
-                h = (frame.h * 2 / 3) - (GAP / 2) - GAP
-            }
-        end
-    }
-    self:resize_window(layouts)
-end
+function obj:maximize_with_gap() self:resize_window(LAYOUTS.maximize) end
+function obj:resize_left() self:resize_window(LAYOUTS.left) end
+function obj:resize_right() self:resize_window(LAYOUTS.right) end
+function obj:resize_up() self:resize_window(LAYOUTS.up) end
+function obj:resize_down() self:resize_window(LAYOUTS.down) end
 
 function obj:init()
     if not self.hs then
@@ -457,10 +376,26 @@ function obj:init()
     self.hs.hotkey.bind({"cmd", "ctrl"}, "k", function() self:resize_up() end)
     self.hs.hotkey.bind({"cmd", "ctrl"}, "j", function() self:resize_down() end)
     -- move window to next screen
-    self.hs.hotkey.bind({"cmd", "ctrl"}, "up", function() self:move_one_screen_north() end)
-    self.hs.hotkey.bind({"cmd", "ctrl"}, "down", function() self:move_one_screen_south() end)
-    self.hs.hotkey.bind({"cmd", "ctrl"}, "left", function() self:move_one_screen_west() end)
-    self.hs.hotkey.bind({"cmd", "ctrl"}, "right", function() self:move_one_screen_east() end)
+    -- macOS window tiling (Fn+Ctrl+arrows) swallows Cmd+Ctrl+arrows before hs.hotkey sees them,
+    -- so intercept them with an eventtap instead.
+    local keycodes = self.hs.keycodes.map
+    local screenMoves = {
+        [keycodes.left] = function() self:move_to_screen("west") end,
+        [keycodes.right] = function() self:move_to_screen("east") end,
+    }
+    self.screenMoveTap = self.hs.eventtap.new({ self.hs.eventtap.event.types.keyDown }, function(event)
+        local flags = event:getFlags()
+        if not (flags.cmd and flags.ctrl) or flags.alt or flags.shift then
+            return false
+        end
+        local move = screenMoves[event:getKeyCode()]
+        if not move then
+            return false
+        end
+        move()
+        return true
+    end)
+    self.screenMoveTap:start()
 end
 
 return obj
