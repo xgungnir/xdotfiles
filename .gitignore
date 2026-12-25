@@ -1,8 +1,16 @@
 .DS_Store
 *.swp
-nvim-astro
-clash
 test.sh
+
+# Temp folders/files
+/tmp/
+
+# Local coding agent profiles
+/claude/
+/codex/
+/dsh/
+/omp/
+/pi/
 
 custom/.custom/*
 !custom/.custom/.gitconfig.example

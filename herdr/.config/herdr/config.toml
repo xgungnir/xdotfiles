@@ -1,0 +1,5 @@
+onboarding = false
+# herdr TUI config — managed in ~/xdotfiles/herdr, stowed with --no-folding.
+# Keep only overrides here; `herdr --default-config` prints every option.
+# Runtime files (herdr.sock, sessions/, agent-detection/) live in the real
+# ~/.config/herdr directory and must never be added to the repo.

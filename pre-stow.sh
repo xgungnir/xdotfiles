@@ -1,6 +1,11 @@
 #!/bin/bash
 if [[ -z $STOW_FOLDERS ]]; then
-    STOW_FOLDERS="custom,ssh,wezterm,kitty,zsh,hammerspoon,git,mise,uv,iterm2,alttab,nvim-lazy,clash"
+    STOW_FOLDERS="custom,ssh,wezterm,kitty,zsh,hammerspoon,git,mise,uv,codex,claude,omp,iterm2,nvim-lite,herdr,agentflow,pi"
+fi
+
+# Packages whose target dir also holds runtime state: link files, never fold the dir.
+if [[ -z $STOW_NO_FOLDING ]]; then
+    STOW_NO_FOLDING="herdr,agentflow,pi"
 fi
 
 if [[ -z $DOTFILES ]]; then
