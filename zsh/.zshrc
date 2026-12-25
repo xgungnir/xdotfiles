@@ -1,5 +1,7 @@
+typeset -U path fpath  # keep PATH/FPATH entries unique (first occurrence wins)
 # Extend PATH.
 path=(~/bin $path)
+path+=(~/.rime/bin)  # rime-cli (Rime recipe manager, plum v2)
 
 # Export environment variables.
 export GPG_TTY=$TTY
@@ -82,7 +84,7 @@ alias tree='tree -a -I .git'
 alias terminal='open -a Terminal "`pwd`"'
 alias killteams="killall -9 'Microsoft Teams'"
 alias v='nvim'
-alias va='NVIM_APPNAME=nvim-astro nvim'
+alias nv='NVIM_APPNAME=nvim-lite /opt/homebrew/bin/nvim'
 
 # alias nvm="fnm"
 # eval "$(fnm --version-file-strategy=recursive --log-level=quiet env --use-on-cd)"

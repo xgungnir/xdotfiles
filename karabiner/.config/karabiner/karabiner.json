@@ -1,16 +1,46 @@
 {
+    "global": { "check_for_updates": false },
     "profiles": [
         {
             "complex_modifications": {
                 "parameters": { "basic.to_if_alone_timeout_milliseconds": 500 },
                 "rules": [
                     {
+                        "description": "Finder: Command-Q closes all windows",
+                        "manipulators": [
+                            {
+                                "conditions": [
+                                    {
+                                        "bundle_identifiers": [
+                                            "^com\\.apple\\.finder$"
+                                        ],
+                                        "type": "frontmost_application_if"
+                                    }
+                                ],
+                                "from": {
+                                    "key_code": "q",
+                                    "modifiers": { "mandatory": ["command"] }
+                                },
+                                "to": [
+                                    {
+                                        "key_code": "w",
+                                        "modifiers": ["left_command", "left_option"]
+                                    }
+                                ],
+                                "type": "basic"
+                            }
+                        ]
+                    },
+                    {
                         "description": "Post Esc if Caps is tapped, Control if held.",
                         "manipulators": [
                             {
                                 "conditions": [
                                     {
-                                        "identifiers": [{ "vendor_id": 4617 }],
+                                        "identifiers": [
+                                            { "vendor_id": 4617 },
+                                            { "vendor_id": 51714 }
+                                        ],
                                         "type": "device_unless"
                                     }
                                 ],
@@ -20,7 +50,7 @@
                                 },
                                 "to": [
                                     {
-                                        "key_code": "left_control",
+                                        "key_code": "right_control",
                                         "lazy": true
                                     }
                                 ],
@@ -34,7 +64,10 @@
                             {
                                 "conditions": [
                                     {
-                                        "identifiers": [{ "vendor_id": 4617 }],
+                                        "identifiers": [
+                                            { "vendor_id": 4617 },
+                                            { "vendor_id": 51714 }
+                                        ],
                                         "type": "device_unless"
                                     }
                                 ],
@@ -124,6 +157,23 @@
                         "is_keyboard": true,
                         "product_id": 835,
                         "vendor_id": 1452
+                    },
+                    "simple_modifications": [
+                        {
+                            "from": { "key_code": "caps_lock" },
+                            "to": [{ "key_code": "escape" }]
+                        },
+                        {
+                            "from": { "key_code": "escape" },
+                            "to": [{ "key_code": "caps_lock" }]
+                        }
+                    ]
+                },
+                {
+                    "identifiers": {
+                        "is_keyboard": true,
+                        "product_id": 0,
+                        "vendor_id": 0
                     },
                     "simple_modifications": [
                         {

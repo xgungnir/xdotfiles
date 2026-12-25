@@ -1,0 +1,5 @@
+patch:
+  "key_binder/bindings/@next":
+    when: always
+    accept: Shift+space
+    toggle: ascii_punct

@@ -1,0 +1,17 @@
+# Personal Rime setup for Squirrel: rime-frost (full) + personal patches, managed by rime-cli (plum v2).
+#
+#   cd ~/xdotfiles/rime/.rime && ~/.rime/bin/rime install --frontend squirrel
+#   "/Library/Input Methods/Squirrel.app/Contents/MacOS/Squirrel" --reload
+#
+# Squirrel 1.1.x bundles librime 1.16 while rime-cli builds with librime 1.18 (newer prism format),
+# so do not pass --build/--deploy: let Squirrel compile on reload.
+# zh-moqi.gram is user-managed and not installed here: gaboolic/rime-build-grammar release 1.0.0,
+# asset rime-moqi-zh.gram, saved as ~/Library/Rime/zh-moqi.gram.
+[recipe]
+id = "rime"
+name = "rime-frost full + personal patches"
+dependencies = [".:frost-full"]
+steps = [{ select = "rime_frost_double_pinyin_flypy" }]
+
+[install]
+source = ["*.custom.yaml"]

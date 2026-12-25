@@ -2,3 +2,10 @@
 .DS_Store
 
 **/.claude/settings.local.json
+
+# Local secrets and agent-specific notes.
+**/.env
+**/.env.*
+!**/.env.example
+!**/.env.*.example
+**/CLAUDE.local.md

@@ -1,0 +1,19 @@
+# gaboolic/rime-frost others/recipes/full.recipe.yaml (plum v1) ported to rime-cli.
+# Differences from v1: adds cn_dicts_common/ and cn_dicts_wb/ (needed by the moqi_single_xh and wubi86
+# schemas, missing from the v1 recipe) and leaves out zh-moqi.gram (user-managed larger model).
+[recipe]
+id = "frost-full"
+name = "白霜拼音 full"
+source = "gaboolic/rime-frost"
+
+[install]
+source = [
+  "cn_dicts/*.*", "en_dicts/*.*", "cn_dicts_cell/*.*", "cn_dicts_common/*.*", "cn_dicts_wb/*.*",
+  "default.yaml", "rime_frost.schema.yaml", "rime_frost.dict.yaml",
+  "rime_frost_*.schema.yaml", "rime_frost_*.dict.yaml",
+  "stroke.dict.yaml", "essay.txt", "symbols_v.yaml",
+  "radical_pinyin.schema.yaml", "radical_pinyin.dict.yaml", "radical_pinyin_algebra.yaml",
+  "melt_eng.schema.yaml", "melt_eng_algebra.yaml", "melt_eng_algebra_common.yaml",
+  "melt_eng_t9.schema.yaml", "melt_eng.dict.yaml",
+]
+assets = ["opencc/*.*", "lua/**", "custom_phrase.txt"]
