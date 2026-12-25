@@ -25,6 +25,9 @@ ssh/.ssh/*
 # jj local repo state
 jj/.config/jj/repos/
 
+# Machine-local mise tools (for example Flutter); ~/.config/mise links to this folder
+mise/.config/mise/config.local.toml
+
 # Local agent instructions
 /AGENTS.md
 /CLAUDE.md

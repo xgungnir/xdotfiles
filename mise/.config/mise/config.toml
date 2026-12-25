@@ -13,6 +13,8 @@ bun = "latest"
 # Pinned: dsh-tui 0.21.3 only accepts DSH <= 0.3.0-rc.2 (rc.4 skips the TUI bundle). Return to "latest" once dsh-tui supports newer DSH.
 "npm:@deepseek-ai/dsh" = { version = "0.3.0-rc.2", prerelease = "true" }
 "npm:@earendil-works/pi-coding-agent" = "latest"
+# reStructuredText tools (docutils, rst2html, ...); installed with uv into an isolated environment.
+"pypi:docutils" = "latest"
 
 [settings]
 # Upgrades are run by hand, so skip the built-in 24h release-age cutoff (mise >= 2026.6.2).
