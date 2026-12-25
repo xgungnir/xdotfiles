@@ -1,9 +1,7 @@
-tap "alexstrnik/browserino"
-tap "buo/cask-upgrade"
-tap "xgungnir/tap"
-tap "can1357/tap"
-tap "flameshot-org/flameshot"
-tap "jonz94/sarasa-nerd-fonts"
+# Third-party entries use full names (user/repo/name) with `trusted: true`: since Homebrew 6.0
+# taps must be trusted, and brew bundle install re-applies this trust on every run.
+# This tap holds only the external command `brew cu`, so it has no package entry of its own.
+tap "buo/cask-upgrade", trusted: { command: "cu" }
 brew "aria2"
 brew "antidote"
 brew "xcodes"
@@ -47,13 +45,14 @@ brew "watchexec"
 brew "watch"
 brew "ripgrep"
 brew "fastfetch"
+brew "lolcat"
 brew "rclone"
 brew "typst"
 brew "gifsicle"
-brew "can1357/tap/omp"
+brew "can1357/tap/omp", trusted: true
 cask "git-credential-manager"
 cask "hammerspoon"
-cask "browserino"
+cask "alexstrnik/browserino/browserino", trusted: true
 cask "bluesnooze"
 cask "neovide-app"
 cask "localsend"
@@ -65,7 +64,8 @@ cask "keka"
 cask "iina"
 cask "karabiner-elements"
 cask "firefox"
-cask "xgungnir/tap/font-maple-mono-nf-sc"
+cask "ungoogled-chromium"
+cask "xgungnir/tap/font-maple-mono-nf-sc", trusted: true
 cask "ghostty"
 cask "claude-code@latest"
 cask "codex"
@@ -77,9 +77,9 @@ cask "coteditor"
 cask "skim"
 cask "licecap"
 cask "easydict"
-cask "flameshot-org/flameshot/flameshot-org-flameshot"
+cask "flameshot-org/flameshot/flameshot-org-flameshot", trusted: true
 cask "vlc"
 cask "audacity"
 cask "geany"
 cask "squirrel-app"
-cask "font-sarasa-mono-sc-nerd-font"
+cask "jonz94/sarasa-nerd-fonts/font-sarasa-mono-sc-nerd-font", trusted: true
