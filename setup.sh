@@ -18,9 +18,17 @@ if ! brew_available; then
 fi
 
 if brew_available; then
-  echo "OSX is brewing ..."
-  source ./osx.sh
+  echo "Brewing ..."
+  brew update
+  brew upgrade
+  brew bundle --file ./Brewfile
+  if test -f ./custom/.custom/BrewfileCustom; then
+    brew bundle --file ./custom/.custom/BrewfileCustom
+  fi
 fi
+
+echo "Applying macOS settings ..."
+source ./osx.sh
 
 echo "Deleting all .DS_Store files ..."
 find . -name ".DS_Store" -type f -delete
@@ -34,7 +42,6 @@ source ./stow.sh
 echo "Hardcopying ..."
 source ./hardcopy.sh
 pushKarabinerConfig
-pushAlttabConfig
 
 echo "Kill affected applications"
 for app in Safari Finder Dock Mail SystemUIServer; do killall "$app" >/dev/null 2>&1; done
