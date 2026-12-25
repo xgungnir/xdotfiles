@@ -3,7 +3,7 @@
 # shellcheck source=./functions.sh
 source ./functions.sh
 
-# macOS settings only: Homebrew steps live in setup.sh, so this file can be run on its own
+# macOS settings only: Homebrew steps live in brew.sh (run by setup.sh), so this file can be run on its own
 # (cd to the repo root first: bash osx.sh).
 
 # Thanks to Mathias Bynens!

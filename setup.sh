@@ -18,13 +18,9 @@ if ! brew_available; then
 fi
 
 if brew_available; then
-  echo "Brewing ..."
+  echo "Installing missing Homebrew packages ..."
   brew update
-  brew upgrade
-  brew bundle --file ./Brewfile
-  if test -f ./custom/.custom/BrewfileCustom; then
-    brew bundle --file ./custom/.custom/BrewfileCustom
-  fi
+  bash ./brew.sh  # installs what Brewfile and BrewfileCustom list but this Mac lacks; no upgrades
 fi
 
 echo "Applying macOS settings ..."
